@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <script>
+    /* Early theme restoration — prevents flash of wrong theme */
+    (function() {
+      try {
+        var t = localStorage.getItem('eduread-theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch(e) {}
+    })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduRead - 商务英语学习</title>
+  <style>
+    /* ═══════════════════════════════════════════════════════
+       EduRead — Design Tokens
+       ═══════════════════════════════════════════════════════ */
+    :root {
+      --seed-bg: #ffffff;
+      --seed-fg: #222222;
+      --seed-primary: #ff385c;
+      --seed-accent: #008a05;
+      --seed-surface: #ffffff;
+      --seed-radius: 14;
+
+      --bg: var(--seed-bg);
+      --surface: var(--seed-surface);
+      --sidebar-bg: #f7f7f7;
+      --text: var(--seed-fg);
+      --text-secondary: #6a6a6a;
+      --text-muted: #929292;
+      --primary: var(--seed-primary);
+      --primary-light: #fff0f3;
+      --accent: var(--seed-accent);
+      --accent-light: #e6f9e8;
+      --warning: #e35205;
+      --warning-light: #fff2e6;
+      --error: #c13515;
+      --error-light: #fdf0ed;
+      --border: #dddddd;
+      --border-subtle: #f0f0f0;
+      --radius: calc(var(--seed-radius) * 1px);
+      --radius-sm: calc(var(--seed-radius) * 0.57px);
+      --radius-lg: calc(var(--seed-radius) * 1.43px);
+      --shadow: rgba(0,0,0,0.04) 0 2px 6px 0;
+      --shadow-lg: rgba(0,0,0,0.02) 0 0 0 1px, rgba(0,0,0,0.04) 0 2px 6px 0, rgba(0,0,0,0.1) 0 4px 8px 0;
+      --font-ui: 'Circular', -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      --font-cn: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+      --font-en: 'Circular', -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      --font-mono: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1a1a1a;
+      --surface: #222222;
+      --sidebar-bg: #161616;
+      --text: #f7f7f7;
+      --text-secondary: #b0b0b0;
+      --text-muted: #717171;
+      --primary: #ff385c;
+      --primary-light: #2d1219;
+      --accent: #008a05;
+      --accent-light: #0d220f;
+      --warning: #e35205;
+      --warning-light: #2d1a0a;
+      --error: #e8573a;
+      --error-light: #2d1510;
+      --border: #3f3f3f;
+      --border-subtle: #2a2a2a;
+      --shadow: rgba(0,0,0,0.15) 0 2px 6px 0;
+      --shadow-lg: rgba(0,0,0,0.1) 0 0 0 1px, rgba(0,0,0,0.15) 0 2px 6px 0, rgba(0,0,0,0.3) 0 4px 8px 0;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Reset & Base
+       ═══════════════════════════════════════════════════════ */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { font-size: 15px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-weight: 500;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    ::selection { background: var(--primary); color: #fff; }
+
+    /* ═══════════════════════════════════════════════════════
+       Layout
+       ═══════════════════════════════════════════════════════ */
+    .app {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ────────────────────────────────────────── */
+    .sidebar {
+      width: 280px;
+      min-width: 280px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.25s ease, width 0.25s ease;
+      z-index: 20;
+      font-weight: 500;
+    }
+
+    .sidebar-header {
+      padding: 24px 20px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .sidebar-brand span {
+      color: var(--primary);
+    }
+
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: var(--sidebar-bg);
+      color: var(--text);
+      cursor: pointer;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-icon:hover { background: var(--border); }
+    .btn-icon:active { transform: scale(0.92); }
+
+    .search-box {
+      margin: 0 16px 12px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px 10px 36px;
+      border: 1px solid var(--border);
+      border-radius: 32px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      font-family: var(--font-ui);
+      outline: none;
+      box-shadow: rgba(0,0,0,0.04) 0 2px 6px 0;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .search-box input:focus {
+      border-color: var(--text);
+      box-shadow: 0 0 0 2px var(--text);
+    }
+    .search-box input::placeholder { color: var(--text-muted); font-weight: 400; }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 8px 20px;
+    }
+
+    .sidebar-nav::-webkit-scrollbar { width: 4px; }
+    .sidebar-nav::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .book-item { margin-bottom: 2px; }
+
+    .book-header {
+      display: flex;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.12s;
+      gap: 6px;
+    }
+    .book-header:hover { background: var(--border-subtle); }
+
+    .book-chevron {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+    .book-item.expanded .book-chevron { transform: rotate(90deg); }
+
+    .book-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .unit-list {
+      display: none;
+      padding-left: 14px;
+      border-left: 1px solid var(--border-subtle);
+      margin-left: 17px;
+    }
+    .book-item.expanded .unit-list { display: block; }
+
+    .unit-item {
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-secondary);
+      transition: background 0.12s, color 0.12s;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .unit-item:hover { background: var(--border-subtle); color: var(--text); }
+    .unit-item.active {
+      background: var(--text);
+      color: var(--surface);
+      font-weight: 600;
+      border-radius: 8px;
+    }
+
+    .sidebar-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 0;
+    }
+
+    .theme-switch {
+      width: 40px;
+      height: 22px;
+      background: var(--border);
+      border-radius: 11px;
+      position: relative;
+      transition: background 0.2s;
+    }
+    .theme-switch::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    [data-theme="dark"] .theme-switch { background: var(--primary); }
+    [data-theme="dark"] .theme-switch::after { transform: translateX(18px); }
+
+    /* ── Main Content ───────────────────────────────────── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .content-header {
+      padding: 20px 32px 0;
+      flex-shrink: 0;
+      background: var(--bg);
+    }
+
+    .breadcrumb {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .breadcrumb span { color: var(--text-secondary); }
+
+    .tab-bar {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+      font-family: var(--font-ui);
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.disabled {
+      color: var(--text-muted);
+      opacity: 0.38;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--text);
+      font-weight: 600;
+    }
+
+    .content-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 32px 48px;
+    }
+
+    .content-body::-webkit-scrollbar { width: 6px; }
+    .content-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Empty State ────────────────────────────────────── */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      color: var(--text-muted);
+      padding: 40px;
+    }
+
+    .empty-icon {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 20px;
+      opacity: 0.4;
+    }
+
+    .empty-state h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      max-width: 340px;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Words Tab
+       ═══════════════════════════════════════════════════════ */
+    .word-filter {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .filter-chip {
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: var(--font-ui);
+    }
+    .filter-chip:hover { border-color: var(--text); }
+    .filter-chip.active {
+      background: var(--text);
+      color: var(--surface);
+      border-color: var(--text);
+    }
+
+    .word-filter {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .word-filter-left {
+      margin-right: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .filter-chip.no-trans {
+      border: 2px solid var(--accent, #e74c3c);
+      color: var(--accent, #e74c3c);
+      font-weight: 600;
+    }
+    .filter-chip.no-trans:hover {
+      background: rgba(231, 76, 60, 0.08);
+      border-color: var(--accent, #e74c3c);
+    }
+    .filter-chip.no-trans.active {
+      background: var(--accent, #e74c3c);
+      color: #fff;
+      border-style: solid;
+    }
+    .filter-chip.no-trans.active:hover {
+      background: #c0392b;
+      border-color: #c0392b;
+    }
+    .no-trans-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .word-list.no-trans .word-card .word-cn,
+    .word-list.no-trans .word-card .word-detail,
+    .word-list.no-trans .word-card .word-expand,
+    .word-list.no-trans .word-card .word-source { display: none; }
+    .word-list.no-trans .word-card.open .word-cn { display: block; }
+    .word-fullform { display: none; }
+    .word-list.no-trans .word-card.open .word-fullform {
+      display: block;
+      margin-top: 6px;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .word-list.no-trans .word-card .word-row { cursor: pointer; }
+
+    .word-list { list-style: none; }
+
+    .word-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      background: var(--surface);
+      transition: border-color 0.15s;
+      overflow: hidden;
+    }
+    .word-card:hover { border-color: var(--text-muted); }
+
+    .word-row {
+      display: flex;
+      align-items: center;
+      padding: 14px 20px;
+      cursor: pointer;
+      gap: 14px;
+    }
+
+    .word-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .word-en {
+      font-family: var(--font-en);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .word-abbrev {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--font-ui);
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+      letter-spacing: 0.04em;
+      vertical-align: middle;
+      text-transform: uppercase;
+    }
+
+    .word-cn {
+      font-family: var(--font-cn);
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    .word-source {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+    .word-source.vocab {
+      color: var(--text);
+      background: var(--sidebar-bg);
+    }
+    .word-source.passage {
+      color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .word-expand {
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: transform 0.2s;
+    }
+    .word-card.open .word-expand { transform: rotate(180deg); }
+
+    .word-detail {
+      display: none;
+      padding: 0 16px 14px;
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 0;
+    }
+    .word-card.open .word-detail { display: block; }
+
+    .word-detail-inner {
+      padding-top: 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      font-family: var(--font-cn);
+      font-weight: 500;
+    }
+
+    .word-detail-inner .full-form {
+      font-family: var(--font-en);
+      font-weight: 600;
+      color: var(--primary);
+      font-size: 14px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .word-detail-inner .explanation {
+      font-family: var(--font-en);
+      color: var(--text-secondary);
+      line-height: 1.5;
+      font-weight: 500;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Sentences Tab
+       ═══════════════════════════════════════════════════════ */
+    .sentence-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      background: var(--surface);
+    }
+
+    .sentence-en {
+      font-family: var(--font-en);
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text);
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .sentence-en .ann {
+      font-family: var(--font-cn);
+      font-size: 14px;
+      color: var(--primary);
+      font-weight: 600;
+      background: rgba(255, 56, 92, 0.08);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .sentence-cn {
+      font-family: var(--font-cn);
+      font-size: 14px;
+      color: var(--text-secondary);
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      line-height: 1.5;
+      font-weight: 500;
+    }
+
+    .sentence-terms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .term-tag {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: var(--sidebar-bg);
+      color: var(--text-secondary);
+      font-family: var(--font-cn);
+      font-weight: 500;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Passages Tab
+       ═══════════════════════════════════════════════════════ */
+    .passage-block {
+      margin-bottom: 32px;
+    }
+
+    .passage-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 24px;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+
+    .passage-para {
+      margin-bottom: 20px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .passage-en {
+      font-family: var(--font-en);
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text);
+      margin-bottom: 14px;
+      font-weight: 500;
+    }
+
+    .passage-en .ann {
+      font-family: var(--font-cn);
+      font-size: 14px;
+      color: var(--primary);
+      font-weight: 600;
+      background: rgba(255, 56, 92, 0.08);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .passage-cn {
+      font-family: var(--font-cn);
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-weight: 500;
+    }
+
+    .passage-terms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .passage-terms-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Flashcards Tab
+       ═══════════════════════════════════════════════════════ */
+    .flashcard-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 20px;
+    }
+
+    .flashcard-progress {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .flashcard-progress-bar {
+      width: 320px;
+      max-width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+
+    .flashcard-progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .flashcard {
+      width: 380px;
+      max-width: 100%;
+      height: 240px;
+      perspective: 800px;
+      cursor: pointer;
+      margin-bottom: 28px;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+    }
+
+    .flashcard-front .fc-word {
+      font-family: var(--font-en);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .flashcard-front .fc-abbrev {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .flashcard-front .fc-hint {
+      position: absolute;
+      bottom: 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-back .fc-chinese {
+      font-family: var(--font-cn);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .flashcard-back .fc-fullform {
+      font-family: var(--font-en);
+      font-size: 13px;
+      color: var(--primary);
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+
+    .flashcard-back .fc-explanation {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-height: 80px;
+      overflow-y: auto;
+    }
+
+    .flashcard-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .fc-btn {
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-ui);
+      transition: all 0.15s;
+    }
+    .fc-btn:hover { border-color: var(--text); }
+    .fc-btn:active { transform: scale(0.96); }
+    .fc-btn.mastered {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .fc-btn.mastered:hover { opacity: 0.9; }
+    .fc-btn.unmastered {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .fc-btn.unmastered:hover { border-color: var(--text); }
+
+    .flashcard-stats {
+      display: flex;
+      gap: 24px;
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .flashcard-stats strong { color: var(--text); }
+
+    /* ═══════════════════════════════════════════════════════
+       Spelling Tab
+       ═══════════════════════════════════════════════════════ */
+    .spelling-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 20px;
+    }
+
+    .spelling-progress {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spelling-score {
+      font-size: 13px;
+      color: var(--accent);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .spelling-progress-bar {
+      width: 320px;
+      max-width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+
+    .spelling-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .spelling-card {
+      width: 420px;
+      max-width: 100%;
+      padding: 32px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .spelling-chinese {
+      font-family: var(--font-cn);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .spelling-hint {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      font-family: var(--font-en);
+      letter-spacing: 0.06em;
+    }
+
+    .spelling-input-wrap {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .spelling-input {
+      flex: 1;
+      max-width: 240px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: var(--font-en);
+      font-weight: 500;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      text-align: center;
+      letter-spacing: 0.02em;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .spelling-input:focus {
+      border-color: var(--text);
+      box-shadow: 0 0 0 2px var(--text);
+    }
+    .spelling-input.correct {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+    .spelling-input.wrong {
+      border-color: var(--error);
+      background: var(--error-light);
+    }
+
+    .spelling-submit {
+      padding: 12px 24px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font-ui);
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .spelling-submit:hover { opacity: 0.9; }
+    .spelling-submit:active { transform: scale(0.96); }
+
+    .spelling-feedback {
+      margin-top: 14px;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 22px;
+    }
+    .spelling-feedback.correct { color: var(--accent); }
+    .spelling-feedback.wrong { color: var(--error); }
+    .spelling-feedback .correct-answer {
+      font-family: var(--font-en);
+      font-weight: 600;
+    }
+
+    .spelling-controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    .spelling-result {
+      text-align: center;
+      padding: 32px;
+    }
+
+    .spelling-result h3 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .spelling-result .score {
+      font-size: 44px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 16px 0;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .spelling-result p {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Textbooks Tab
+       ═══════════════════════════════════════════════════════ */
+    .textbook-block {
+      margin-bottom: 32px;
+    }
+
+    .textbook-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+    }
+
+    .textbook-para {
+      margin-bottom: 16px;
+      padding: 20px 24px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .textbook-para-index {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 10px;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    .textbook-en {
+      font-family: var(--font-en);
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text);
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .textbook-en .ann {
+      font-family: var(--font-cn);
+      font-size: 14px;
+      color: var(--primary);
+      font-weight: 600;
+      background: rgba(255, 56, 92, 0.08);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .textbook-cn {
+      font-family: var(--font-cn);
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-weight: 500;
+    }
+
+    .textbook-terms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .textbook-summary-card {
+      margin-top: 20px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--primary-light);
+    }
+
+    .textbook-summary-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .textbook-summary-text {
+      font-family: var(--font-cn);
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .textbook-discussion-card {
+      margin-top: 16px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .textbook-discussion-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .discussion-item {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+    .discussion-item:last-child { border-bottom: none; }
+
+    .discussion-question {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-family: var(--font-en);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .discussion-q-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .discussion-q-arrow {
+      margin-left: auto;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+    .discussion-item.open .discussion-q-arrow { transform: rotate(180deg); }
+
+    .discussion-answer {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 16px;
+      margin-left: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--sidebar-bg);
+      font-family: var(--font-en);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .discussion-item.open .discussion-answer { display: block; }
+
+    /* ═══════════════════════════════════════════════════════
+       Discrimination Tab
+       ═══════════════════════════════════════════════════════ */
+    .disc-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .disc-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .disc-word {
+      font-family: var(--font-en);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .disc-chinese {
+      font-family: var(--font-cn);
+      font-size: 14px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .disc-body {
+      padding: 16px 24px 20px;
+    }
+
+    .disc-prompt {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    .disc-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .disc-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: var(--font-en);
+    }
+    .disc-option:hover { border-color: var(--text-muted); }
+    .disc-option.correct {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+    .disc-option.correct .disc-opt-word {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .disc-opt-check {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .disc-option.correct .disc-opt-check {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+    .disc-option.correct .disc-opt-check::after {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    .disc-opt-text {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .disc-opt-word {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .disc-opt-cn {
+      font-family: var(--font-cn);
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .disc-no-trans .disc-chinese,
+    .disc-no-trans .disc-opt-cn { display: none; }
+    .disc-no-trans .disc-card.reveal .disc-chinese { display: block; }
+    .disc-no-trans .disc-option.reveal .disc-opt-cn { display: block; }
+
+    .disc-option.wrong {
+      border-color: #e74c3c;
+      background: rgba(231, 76, 60, 0.08);
+    }
+    .disc-option.wrong .disc-opt-word {
+      font-weight: 700;
+      color: #e74c3c;
+    }
+    .disc-option.wrong .disc-opt-check {
+      border-color: #e74c3c;
+      background: #e74c3c;
+    }
+    .disc-option.wrong .disc-opt-check::after {
+      content: '\00d7';
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* ── Matching Exercise ────────────────────────────── */
+    .disc-matching { padding: 0 24px 20px; }
+    .disc-match-prompt {
+      font-size: 13px; color: var(--text-muted); font-weight: 500; margin-bottom: 14px;
+    }
+    .disc-match-list { display: flex; flex-direction: column; gap: 8px; }
+    .match-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 14px; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); transition: all 0.2s;
+    }
+    .match-row .match-idx {
+      font-size: 12px; color: var(--text-muted); font-weight: 600;
+      width: 18px; text-align: center; flex-shrink: 0;
+    }
+    .match-word {
+      font-family: var(--font-en); font-size: 15px; font-weight: 600;
+      color: var(--text); min-width: 100px; flex-shrink: 0;
+    }
+    .match-arrow { color: var(--text-muted); font-size: 13px; flex-shrink: 0; }
+    .match-select {
+      flex: 1; min-width: 0; padding: 6px 10px;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      font-family: var(--font-cn); font-size: 14px; color: var(--text);
+      background: var(--surface); cursor: pointer;
+      appearance: auto;
+    }
+    .match-select:focus { border-color: var(--primary); outline: none; }
+    .match-row.correct { border-color: var(--accent); background: var(--accent-light); }
+    .match-row.correct .match-word { color: var(--accent); }
+    .match-row.wrong { border-color: #e74c3c; background: rgba(231,76,60,0.08); }
+    .match-row.wrong .match-word { color: #e74c3c; }
+    .match-row.wrong .match-correct {
+      font-family: var(--font-cn); font-size: 12px; color: var(--accent);
+      font-weight: 600; margin-left: 6px;
+    }
+    .match-verify {
+      margin-top: 14px; padding: 8px 20px;
+      border: 1px solid var(--primary); border-radius: var(--radius-sm);
+      background: transparent; color: var(--primary);
+      font-family: var(--font-cn); font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .match-verify:hover { background: var(--primary); color: #fff; }
+    .match-verify:disabled { opacity: 0.5; cursor: default; }
+    .match-result {
+      margin-top: 10px; font-size: 13px; font-weight: 600;
+      font-family: var(--font-cn);
+    }
+    .match-result.perfect { color: var(--accent); }
+    .match-result.partial { color: #e9a23a; }
+
+    @media (max-width: 768px) {
+      .disc-options { grid-template-columns: 1fr; }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Search Results
+       ═══════════════════════════════════════════════════════ */
+    .search-results {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      max-height: 320px;
+      overflow-y: auto;
+      z-index: 30;
+      margin-top: 6px;
+    }
+    .search-results.visible { display: block; }
+
+    .search-result-item {
+      padding: 10px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background 0.1s;
+    }
+    .search-result-item:last-child { border-bottom: none; }
+    .search-result-item:hover { background: var(--sidebar-bg); }
+
+    .search-result-type {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .search-result-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .search-result-context {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    .search-empty {
+      padding: 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Mobile Menu Toggle
+       ═══════════════════════════════════════════════════════ */
+    .mobile-toggle {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--text);
+      color: var(--surface);
+      border: none;
+      box-shadow: var(--shadow-lg);
+      z-index: 25;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+    .mobile-toggle:active { transform: scale(0.92); }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 15;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Responsive
+       ═══════════════════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        z-index: 20;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.open { display: block; }
+      .mobile-toggle { display: flex; }
+      .content-header { padding: 12px 16px 0; }
+      .content-body { padding: 16px; }
+      .tab-btn { padding: 8px 12px; font-size: 12px; }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       Animations
+       ═══════════════════════════════════════════════════════ */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-panel.active { animation: fadeIn 0.2s ease; }
+
+    /* ═══════════════════════════════════════════════════════
+       Utility
+       ═══════════════════════════════════════════════════════ */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app" data-component="App" data-od-id="main-app">
+    <!-- ── Sidebar ────────────────────────────────────────── -->
+    <aside class="sidebar" data-component="Sidebar" data-od-id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">Edu<span>Read</span></div>
+        <button class="btn-icon" onclick="toggleSearch()" title="Search" aria-label="Search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索单词、句子、文段、课文..." oninput="handleSearch(this.value)" onfocus="handleSearch(this.value)">
+        <div class="search-results" id="searchResults"></div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav" data-component="Nav Tree" data-od-id="nav-tree">
+        <!-- Populated by JS -->
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="theme-toggle" onclick="toggleTheme()">
+          <div class="theme-switch"></div>
+          <span id="themeLabel">浅色模式</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- ── Main Content ───────────────────────────────────── -->
+    <main class="main" data-component="Main Content" data-od-id="main-content">
+      <div class="content-header">
+        <div class="breadcrumb" id="breadcrumb">选择单元开始学习</div>
+        <div class="tab-bar" id="tabBar">
+          <button class="tab-btn active" data-tab="words" onclick="switchTab('words')">单词</button>
+          <button class="tab-btn" data-tab="sentences" onclick="switchTab('sentences')">句子</button>
+          <button class="tab-btn" data-tab="passages" onclick="switchTab('passages')">文段</button>
+          <button class="tab-btn" data-tab="textbooks" onclick="switchTab('textbooks')">课文</button>
+          <button class="tab-btn" data-tab="discrimination" onclick="switchTab('discrimination')">辨析</button>
+          <button class="tab-btn" data-tab="flashcards" onclick="switchTab('flashcards')">卡片记忆</button>
+          <button class="tab-btn" data-tab="spelling" onclick="switchTab('spelling')">拼写练习</button>
+        </div>
+      </div>
+
+      <div class="content-body" id="contentBody">
+        <!-- Words Tab -->
+        <div class="tab-panel active" id="panel-words" data-component="Words Panel" data-od-id="tab-words">
+          <div id="wordsContent"></div>
+        </div>
+
+        <!-- Sentences Tab -->
+        <div class="tab-panel" id="panel-sentences" data-component="Sentences Panel" data-od-id="tab-sentences">
+          <div id="sentencesContent"></div>
+        </div>
+
+        <!-- Passages Tab -->
+        <div class="tab-panel" id="panel-passages" data-component="Passages Panel" data-od-id="tab-passages">
+          <div id="passagesContent"></div>
+        </div>
+
+        <!-- Textbooks Tab -->
+        <div class="tab-panel" id="panel-textbooks" data-component="Textbooks Panel" data-od-id="tab-textbooks">
+          <div id="textbooksContent"></div>
+        </div>
+
+        <!-- Discrimination Tab -->
+        <div class="tab-panel" id="panel-discrimination" data-component="Discrimination Panel" data-od-id="tab-discrimination">
+          <div id="discriminationContent"></div>
+        </div>
+
+        <!-- Flashcards Tab -->
+        <div class="tab-panel" id="panel-flashcards" data-component="Flashcards Panel" data-od-id="tab-flashcards">
+          <div id="flashcardsContent"></div>
+        </div>
+
+        <!-- Spelling Tab -->
+        <div class="tab-panel" id="panel-spelling" data-component="Spelling Panel" data-od-id="tab-spelling">
+          <div id="spellingContent"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Toggle -->
+  <button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Menu">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+
+  <script src="data/load.js"></script>
+  <script>
+  /* ═══════════════════════════════════════════════════════
+     EduRead — Application Logic
+     ═══════════════════════════════════════════════════════ */
+  (function() {
+    'use strict';
+
+    /* ── State ─────────────────────────────────────────── */
+    var state = {
+      currentBook: null,
+      currentUnit: null,
+      currentTab: 'words',
+      wordFilter: 'all',
+      flashcardIndex: 0,
+      flashcardFlipped: false,
+      spellingIndex: 0,
+      spellingCorrect: 0,
+      spellingTotal: 0,
+      spellingSubmitted: false,
+      searchQuery: '',
+      noTransWords: false,
+      noTransDisc: false
+    };
+
+    var data = window.APP_DATA || { books: [], wordData: {}, sentenceData: {}, passageData: {}, textbookData: {}, discriminationData: {} };
+
+    /* ── Flashcard Persistence Helpers ─────────────── */
+    function applyMasteredStatus() {
+      if (!state.currentBook || !state.currentUnit) return;
+      var key = state.currentBook + '-' + state.currentUnit;
+      var words = data.wordData[key] || [];
+      var stored = null;
+      try {
+        var raw = localStorage.getItem('eduread-fc-mastered-' + key);
+        if (raw) stored = JSON.parse(raw);
+      } catch(e) {}
+      if (stored) {
+        words.forEach(function(w, i) {
+          if (stored[i] === true) w.mastered = true;
+          else if (stored[i] === false) w.mastered = false;
+        });
+      }
+    }
+
+    function saveMasteredStatus() {
+      if (!state.currentBook || !state.currentUnit) return;
+      var key = state.currentBook + '-' + state.currentUnit;
+      var words = data.wordData[key] || [];
+      try {
+        localStorage.setItem('eduread-fc-mastered-' + key, JSON.stringify(words.map(function(w) { return !!w.mastered; })));
+      } catch(e) {}
+    }
+
+    function saveFcIndex() {
+      if (!state.currentBook || !state.currentUnit) return;
+      var key = state.currentBook + '-' + state.currentUnit;
+      try { localStorage.setItem('eduread-fc-idx-' + key, String(state.flashcardIndex)); } catch(e) {}
+    }
+
+    function loadFcIndex() {
+      if (!state.currentBook || !state.currentUnit) return 0;
+      var key = state.currentBook + '-' + state.currentUnit;
+      try {
+        var val = parseInt(localStorage.getItem('eduread-fc-idx-' + key), 10);
+        var words = data.wordData[key] || [];
+        if (!isNaN(val) && val >= 0 && val < words.length) return val;
+      } catch(e) {}
+      return 0;
+    }
+
+    /* ── Word Card Open-State Persistence ──────────── */
+    function saveOpenWords() {
+      if (!state.currentBook || !state.currentUnit) return;
+      var key = state.currentBook + '-' + state.currentUnit;
+      try {
+        var openCards = document.querySelectorAll('.word-card.open');
+        var words = [];
+        openCards.forEach(function(card) {
+          var wordEl = card.querySelector('.word-en');
+          if (wordEl) {
+            var text = wordEl.childNodes[0];
+            if (text) words.push(text.textContent.trim());
+          }
+        });
+        localStorage.setItem('eduread-open-words-' + key, JSON.stringify(words));
+      } catch(e) {}
+    }
+
+    function restoreOpenWords() {
+      if (!state.currentBook || !state.currentUnit) return;
+      var key = state.currentBook + '-' + state.currentUnit;
+      var stored = null;
+      try {
+        var raw = localStorage.getItem('eduread-open-words-' + key);
+        if (raw) stored = JSON.parse(raw);
+      } catch(e) {}
+      if (!stored || !stored.length) return;
+      document.querySelectorAll('.word-card').forEach(function(card) {
+        var wordEl = card.querySelector('.word-en');
+        if (wordEl) {
+          var text = wordEl.childNodes[0];
+          if (text && stored.indexOf(text.textContent.trim()) !== -1) {
+            card.classList.add('open');
+          }
+        }
+      });
+    }
+
+    /* ── Scroll Position Persistence ─────────────────── */
+    var _scrollTimer = null;
+    function saveScrollPos() {
+      var el = document.getElementById('contentBody');
+      if (!el) return;
+      try { localStorage.setItem('eduread-scroll', String(el.scrollTop)); } catch(e) {}
+    }
+    function restoreScrollPos() {
+      var el = document.getElementById('contentBody');
+      if (!el) return;
+      try {
+        var val = parseInt(localStorage.getItem('eduread-scroll'), 10);
+        if (!isNaN(val)) { requestAnimationFrame(function() { el.scrollTop = val; }); }
+      } catch(e) {}
+    }
+    function onContentScroll() {
+      clearTimeout(_scrollTimer);
+      _scrollTimer = setTimeout(saveScrollPos, 150);
+    }
+
+    /* ── No-Translation Mode Helpers ─────────────────── */
+    window.toggleNoTransWords = function() {
+      state.noTransWords = !state.noTransWords;
+      try { localStorage.setItem('eduread-notrans-words', state.noTransWords ? '1' : '0'); } catch(e) {}
+      renderWords();
+    };
+    window.toggleNoTransDisc = function() {
+      state.noTransDisc = !state.noTransDisc;
+      try { localStorage.setItem('eduread-notrans-disc', state.noTransDisc ? '1' : '0'); } catch(e) {}
+      renderDiscrimination();
+    };
+
+    /* ── Init ──────────────────────────────────────────── */
+    function init() {
+      /* Restore theme label */
+      var savedTheme = 'light';
+      try { savedTheme = localStorage.getItem('eduread-theme') || 'light'; } catch(e) {}
+      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.getElementById('themeLabel').textContent = isDark ? '深色模式' : '浅色模式';
+
+      /* Restore no-trans mode */
+      try {
+        state.noTransWords = localStorage.getItem('eduread-notrans-words') === '1';
+        state.noTransDisc = localStorage.getItem('eduread-notrans-disc') === '1';
+      } catch(e) {}
+
+      /* Restore saved position */
+      var savedPos = null;
+      try {
+        var raw = localStorage.getItem('eduread-pos');
+        if (raw) savedPos = JSON.parse(raw);
+      } catch(e) {}
+
+      renderSidebar();
+
+      if (data.books.length > 0) {
+        /* Validate saved position */
+        var restoredBook = null, restoredUnit = null;
+        if (savedPos && savedPos.book && savedPos.unit) {
+          var book = data.books.find(function(b) { return b.id === savedPos.book; });
+          if (book) {
+            var unit = book.units.find(function(u) { return u.id === savedPos.unit; });
+            if (unit) {
+              restoredBook = savedPos.book;
+              restoredUnit = savedPos.unit;
+              if (savedPos.tab) state.currentTab = savedPos.tab;
+            }
+          }
+        }
+
+        if (restoredBook) {
+          selectBook(restoredBook);
+          selectUnit(restoredBook, restoredUnit);
+          if (state.currentTab !== 'words') switchTab(state.currentTab);
+          /* Restore scroll after all rendering and resets */
+          setTimeout(restoreScrollPos, 0);
+        } else {
+          selectBook(data.books[0].id);
+          if (data.books[0].units.length > 0) {
+            selectUnit(data.books[0].id, data.books[0].units[0].id);
+          }
+        }
+      } else {
+        showEmptyState();
+      }
+
+      document.addEventListener('click', function(e) {
+        var sr = document.getElementById('searchResults');
+        var sb = document.querySelector('.search-box');
+        if (sr && sb && !sb.contains(e.target)) {
+          sr.classList.remove('visible');
+        }
+      });
+
+      /* Scroll position listener */
+      var contentBody = document.getElementById('contentBody');
+      if (contentBody) contentBody.addEventListener('scroll', onContentScroll);
+    }
+
+    /* ── Sidebar ───────────────────────────────────────── */
+    function renderSidebar() {
+      var nav = document.getElementById('sidebarNav');
+      var html = '';
+      data.books.forEach(function(book) {
+        html += '<div class="book-item" id="book-' + book.id + '">';
+        html += '<div class="book-header" onclick="window._app.selectBook(\'' + book.id + '\')">';
+        html += '<svg class="book-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>';
+        html += '<span class="book-title">' + escHtml(book.title) + '</span>';
+        html += '</div>';
+        html += '<div class="unit-list">';
+        book.units.forEach(function(unit) {
+          var active = (state.currentBook === book.id && state.currentUnit === unit.id) ? ' active' : '';
+          html += '<div class="unit-item' + active + '" data-unit="' + unit.id + '" onclick="window._app.selectUnit(\'' + book.id + '\',\'' + unit.id + '\')">';
+          html += escHtml(unit.title);
+          html += '</div>';
+        });
+        html += '</div></div>';
+      });
+      nav.innerHTML = html;
+    }
+
+    window._app = {};
+
+    window._app.selectBook = function(bookId) {
+      selectBook(bookId);
+    };
+
+    window._app.selectUnit = function(bookId, unitId) {
+      selectUnit(bookId, unitId);
+      closeSidebar();
+    };
+
+    function selectBook(bookId) {
+      state.currentBook = bookId;
+      var items = document.querySelectorAll('.book-item');
+      items.forEach(function(el) {
+        if (el.id === 'book-' + bookId) {
+          el.classList.add('expanded');
+        }
+      });
+    }
+
+    /* ── Tab availability ────────────────────────────── */
+    function updateTabAvailability() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var map = {
+        words:          data.wordData[key],
+        sentences:      data.sentenceData[key],
+        passages:       data.passageData[key],
+        textbooks:      data.textbookData[key],
+        discrimination: data.discriminationData[key],
+        flashcards:     data.wordData[key],
+        spelling:       data.wordData[key]
+      };
+
+      document.querySelectorAll('.tab-btn').forEach(function(btn) {
+        var tab = btn.dataset.tab;
+        var hasData = map[tab] && map[tab].length > 0;
+        btn.classList.toggle('disabled', !hasData);
+      });
+
+      /* If current tab is disabled, fall back to first available tab */
+      var curBtn = document.querySelector('.tab-btn[data-tab="' + state.currentTab + '"]');
+      if (curBtn && curBtn.classList.contains('disabled')) {
+        var first = document.querySelector('.tab-btn:not(.disabled)');
+        if (first) {
+          state.currentTab = first.dataset.tab;
+          renderCurrentTab();
+        }
+      }
+    }
+
+    function selectUnit(bookId, unitId) {
+      state.currentBook = bookId;
+      state.currentUnit = unitId;
+      state.flashcardIndex = loadFcIndex();
+      state.flashcardFlipped = false;
+      state.spellingIndex = 0;
+      state.spellingCorrect = 0;
+      state.spellingTotal = 0;
+      state.spellingSubmitted = false;
+
+      /* Restore mastered status */
+      applyMasteredStatus();
+
+      /* Persist position */
+      try { localStorage.setItem('eduread-pos', JSON.stringify({book: bookId, unit: unitId, tab: state.currentTab})); } catch(e) {}
+
+      /* Update breadcrumb */
+      var book = data.books.find(function(b) { return b.id === bookId; });
+      var unit = book ? book.units.find(function(u) { return u.id === unitId; }) : null;
+      document.getElementById('breadcrumb').innerHTML =
+        (book ? escHtml(book.title) : '') + ' <span>/</span> ' + (unit ? escHtml(unit.title) : '');
+
+      /* Update active state in nav */
+      document.querySelectorAll('.unit-item').forEach(function(el) {
+        el.classList.toggle('active', el.dataset.unit === unitId);
+      });
+
+      renderCurrentTab();
+      updateTabAvailability();
+
+      /* Reset scroll to top on unit switch */
+      var cb = document.getElementById('contentBody');
+      if (cb) cb.scrollTop = 0;
+    }
+
+    /* ── Tab Switching ─────────────────────────────────── */
+    window.switchTab = function(tab) {
+      /* Block disabled tabs */
+      var btn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
+      if (btn && btn.classList.contains('disabled')) return;
+
+      state.currentTab = tab;
+      state.flashcardIndex = loadFcIndex();
+      state.flashcardFlipped = false;
+      state.spellingIndex = 0;
+      state.spellingCorrect = 0;
+      state.spellingTotal = 0;
+      state.spellingSubmitted = false;
+
+      /* Persist tab */
+      try { localStorage.setItem('eduread-pos', JSON.stringify({book: state.currentBook, unit: state.currentUnit, tab: tab})); } catch(e) {}
+
+      document.querySelectorAll('.tab-btn').forEach(function(btn) {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      document.querySelectorAll('.tab-panel').forEach(function(panel) {
+        panel.classList.toggle('active', panel.id === 'panel-' + tab);
+      });
+
+      renderCurrentTab();
+
+      /* Reset scroll to top on tab switch */
+      var cb = document.getElementById('contentBody');
+      if (cb) cb.scrollTop = 0;
+    };
+
+    function renderCurrentTab() {
+      if (!state.currentBook || !state.currentUnit) return;
+      switch (state.currentTab) {
+        case 'words': renderWords(); break;
+        case 'sentences': renderSentences(); break;
+        case 'passages': renderPassages(); break;
+        case 'textbooks': renderTextbooks(); break;
+        case 'discrimination': renderDiscrimination(); break;
+        case 'flashcards': renderFlashcards(); break;
+        case 'spelling': renderSpelling(); break;
+      }
+      restoreScrollPos();
+    }
+
+    /* ── Words Tab ─────────────────────────────────────── */
+    function renderWords() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var words = data.wordData[key] || [];
+
+      if (words.length === 0) {
+        document.getElementById('wordsContent').innerHTML = emptyHtml('暂无单词', '通过 QoderWork 添加本单元的生词表或文段提取词汇。');
+        return;
+      }
+
+      var filtered = words;
+      if (state.wordFilter === 'vocab') {
+        filtered = words.filter(function(w) { return w.source === 'vocab'; });
+      } else if (state.wordFilter === 'passage') {
+        filtered = words.filter(function(w) { return w.source === 'passage'; });
+      }
+
+      var html = '<div class="word-filter">';
+      html += '<div class="word-filter-left">';
+      html += '<button class="filter-chip no-trans' + (state.noTransWords ? ' active' : '') + '" onclick="toggleNoTransWords()">无翻译模式</button>';
+      html += '<span class="no-trans-desc">隐藏释义，点击卡片查看中文</span>';
+      html += '</div>';
+      html += '<button class="filter-chip' + (state.wordFilter === 'all' ? ' active' : '') + '" onclick="window._app.filterWords(\'all\')">全部 (' + words.length + ')</button>';
+      var vocabCount = words.filter(function(w) { return w.source === 'vocab'; }).length;
+      var passCount = words.filter(function(w) { return w.source === 'passage'; }).length;
+      if (vocabCount > 0) html += '<button class="filter-chip' + (state.wordFilter === 'vocab' ? ' active' : '') + '" onclick="window._app.filterWords(\'vocab\')">生词表 (' + vocabCount + ')</button>';
+      if (passCount > 0) html += '<button class="filter-chip' + (state.wordFilter === 'passage' ? ' active' : '') + '" onclick="window._app.filterWords(\'passage\')">文段 (' + passCount + ')</button>';
+      html += '</div>';
+
+      var ntClass = state.noTransWords ? ' no-trans' : '';
+      html += '<ul class="word-list' + ntClass + '">';
+      filtered.forEach(function(w, i) {
+        var sourceClass = w.source === 'vocab' ? 'vocab' : 'passage';
+        var sourceLabel = w.source === 'vocab' ? '生词表' : '文段';
+        html += '<li class="word-card" data-idx="' + i + '">';
+        html += '<div class="word-row" onclick="window._app.toggleWord(this)">';
+        html += '<div class="word-main">';
+        html += '<span class="word-en">' + escHtml(w.word);
+        if (w.isAbbreviation) {
+          html += '<span class="word-abbrev">ABBREV</span>';
+        }
+        html += '</span>';
+        html += '<div class="word-cn">' + escHtml(w.chinese);
+        if (w.isAbbreviation && w.fullForm) {
+          html += '<span class="word-fullform">' + escHtml(w.fullForm) + '</span>';
+        }
+        html += '</div>';
+        html += '</div>';
+        html += '<span class="word-source ' + sourceClass + '">' + sourceLabel + '</span>';
+        html += '<svg class="word-expand" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>';
+        html += '</div>';
+        html += '<div class="word-detail"><div class="word-detail-inner">';
+        if (w.isAbbreviation && w.fullForm) {
+          html += '<span class="full-form">' + escHtml(w.fullForm) + '</span>';
+        }
+        html += '<p class="explanation">' + escHtml(w.explanation).replace(/\n/g, '<br>') + '</p>';
+        html += '</div></div>';
+        html += '</li>';
+      });
+      html += '</ul>';
+
+      document.getElementById('wordsContent').innerHTML = html;
+      if (!state.noTransWords) restoreOpenWords();
+    }
+
+    window._app.toggleWord = function(el) {
+      var card = el.closest('.word-card');
+      card.classList.toggle('open');
+      if (!state.noTransWords) saveOpenWords();
+    };
+
+    window._app.filterWords = function(filter) {
+      state.wordFilter = filter;
+      renderWords();
+    };
+
+    window._app.toggleDiscussion = function(el) {
+      el.classList.toggle('open');
+    };
+
+    window._app.pickDisc = function(el) {
+      var card = el.closest('.disc-card');
+      var answered = card.querySelector('.disc-option.correct') || card.querySelector('.disc-option.wrong');
+
+      /* No-trans mode: always toggle Chinese visibility */
+      if (state.noTransDisc) el.classList.toggle('reveal');
+
+      /* Answer logic: only on first pick */
+      if (!answered) {
+        if (el.dataset.correct === 'true') {
+          el.classList.add('correct');
+        } else {
+          el.classList.add('wrong');
+          card.querySelectorAll('.disc-option').forEach(function(opt) {
+            if (opt.dataset.correct === 'true') opt.classList.add('correct');
+          });
+        }
+      }
+    };
+
+    window._app.toggleDiscReveal = function(el) {
+      if (!state.noTransDisc) return;
+      var card = el.closest('.disc-card');
+      card.classList.toggle('reveal');
+    };
+
+    /* ── Matching exercise verify ────────────────────── */
+    window._app.verifyMatching = function(mId) {
+      var card = document.getElementById(mId);
+      if (!card) return;
+      var rows = card.querySelectorAll('.match-row');
+      var correct = 0;
+      var total = rows.length;
+
+      rows.forEach(function(row) {
+        var answer = row.getAttribute('data-answer');
+        var sel = row.querySelector('.match-select');
+        var val = sel.value;
+        sel.disabled = true;
+
+        if (val === answer) {
+          row.classList.add('correct');
+          correct++;
+        } else {
+          row.classList.add('wrong');
+          /* Show correct answer */
+          var span = document.createElement('span');
+          span.className = 'match-correct';
+          span.textContent = '\u2714 ' + answer;
+          row.appendChild(span);
+        }
+      });
+
+      /* Disable verify button */
+      var btn = card.querySelector('.match-verify');
+      if (btn) btn.disabled = true;
+
+      /* Show result */
+      var result = document.getElementById(mId + '-result');
+      if (result) {
+        if (correct === total) {
+          result.className = 'match-result perfect';
+          result.textContent = '\u5168\u90e8\u6b63\u786e\uff01 ' + correct + '/' + total;
+        } else {
+          result.className = 'match-result partial';
+          result.textContent = '\u6b63\u786e ' + correct + '/' + total + '\uff0c\u6b63\u786e\u7b54\u6848\u5df2\u6807\u51fa';
+        }
+      }
+    };
+
+    /* ── Sentences Tab ─────────────────────────────────── */
+    function renderSentences() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var sentences = data.sentenceData[key] || [];
+
+      if (sentences.length === 0) {
+        document.getElementById('sentencesContent').innerHTML = emptyHtml('暂无句子', '通过 QoderWork 添加本单元的例句和句段。');
+        return;
+      }
+
+      var html = '';
+      sentences.forEach(function(s) {
+        html += '<div class="sentence-card">';
+        html += '<div class="sentence-en">' + formatAnnotated(s.annotated) + '</div>';
+        html += '<div class="sentence-cn">' + escHtml(s.translation) + '</div>';
+        if (s.vocabTerms && s.vocabTerms.length > 0) {
+          html += '<div class="sentence-terms">';
+          s.vocabTerms.forEach(function(t) {
+            html += '<span class="term-tag">' + escHtml(t.term) + ' ' + escHtml(t.chinese) + '</span>';
+          });
+          html += '</div>';
+        }
+        html += '</div>';
+      });
+
+      document.getElementById('sentencesContent').innerHTML = html;
+    }
+
+    /* ── Passages Tab ──────────────────────────────────── */
+    function renderPassages() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var passages = data.passageData[key] || [];
+
+      if (passages.length === 0) {
+        document.getElementById('passagesContent').innerHTML = emptyHtml('暂无文段', '通过 QoderWork 添加本单元的阅读文段。');
+        return;
+      }
+
+      var html = '';
+      passages.forEach(function(p) {
+        html += '<div class="passage-block">';
+        html += '<h2 class="passage-title">' + escHtml(p.title) + '</h2>';
+
+        p.paragraphs.forEach(function(para) {
+          html += '<div class="passage-para">';
+          html += '<div class="passage-en">' + formatAnnotated(para.annotated) + '</div>';
+          html += '<div class="passage-cn">' + escHtml(para.translation) + '</div>';
+          html += '</div>';
+        });
+
+        if (p.vocabTerms && p.vocabTerms.length > 0) {
+          html += '<div class="passage-terms">';
+          html += '<div class="passage-terms-label">文段生词</div>';
+          html += '<div class="sentence-terms">';
+          p.vocabTerms.forEach(function(t) {
+            html += '<span class="term-tag">' + escHtml(t.term) + ' ' + escHtml(t.chinese) + '</span>';
+          });
+          html += '</div></div>';
+        }
+        html += '</div>';
+      });
+
+      document.getElementById('passagesContent').innerHTML = html;
+    }
+
+    /* ── Textbooks Tab ────────────────────────────────── */
+    function renderTextbooks() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var textbooks = data.textbookData[key] || [];
+
+      if (textbooks.length === 0) {
+        document.getElementById('textbooksContent').innerHTML = emptyHtml('暂无课文', '通过 QoderWork 添加本单元的课文内容。');
+        return;
+      }
+
+      var html = '';
+      textbooks.forEach(function(tb) {
+        html += '<div class="textbook-block">';
+        html += '<h2 class="textbook-title">' + escHtml(tb.title) + '</h2>';
+
+        /* 段落卡片 */
+        tb.paragraphs.forEach(function(para, i) {
+          html += '<div class="textbook-para">';
+          html += '<div class="textbook-en"><span class="textbook-para-index">' + (i + 1) + '</span>' + formatAnnotated(para.annotated) + '</div>';
+          html += '<div class="textbook-cn">' + escHtml(para.translation) + '</div>';
+          html += '</div>';
+        });
+
+        /* 课文生词 */
+        if (tb.vocabTerms && tb.vocabTerms.length > 0) {
+          html += '<div class="textbook-terms">';
+          html += '<div class="passage-terms-label">课文生词</div>';
+          html += '<div class="sentence-terms">';
+          tb.vocabTerms.forEach(function(t) {
+            html += '<span class="term-tag">' + escHtml(t.term) + ' ' + escHtml(t.chinese) + '</span>';
+          });
+          html += '</div></div>';
+        }
+
+        /* 课文大意概括卡片 */
+        if (tb.summary) {
+          html += '<div class="textbook-summary-card">';
+          html += '<div class="textbook-summary-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>课文大意</div>';
+          html += '<div class="textbook-summary-text">' + escHtml(tb.summary).replace(/\n/g, '<br>') + '</div>';
+          html += '</div>';
+        }
+
+        /* 论述题卡片 */
+        if (tb.discussion && tb.discussion.length > 0) {
+          html += '<div class="textbook-discussion-card">';
+          html += '<div class="textbook-discussion-label"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Discussion Questions</div>';
+          tb.discussion.forEach(function(q, i) {
+            html += '<div class="discussion-item" onclick="window._app.toggleDiscussion(this)">';
+            html += '<div class="discussion-question">';
+            html += '<span class="discussion-q-num">' + (i + 1) + '</span>';
+            html += '<span>' + escHtml(q.question) + '</span>';
+            html += '<svg class="discussion-q-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>';
+            html += '</div>';
+            html += '<div class="discussion-answer">' + escHtml(q.answer).replace(/\n/g, '<br>') + '</div>';
+            html += '</div>';
+          });
+          html += '</div>';
+        }
+
+        html += '</div>';
+      });
+
+      document.getElementById('textbooksContent').innerHTML = html;
+    }
+
+    /* ── Discrimination Tab ────────────────────────────── */
+    function renderDiscrimination() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var items = data.discriminationData[key] || [];
+
+      if (items.length === 0) {
+        document.getElementById('discriminationContent').innerHTML = emptyHtml('暂无辨析题', '通过 QoderWork 添加本单元的单词辨析练习。');
+        return;
+      }
+
+      var html = '<div class="word-filter"><div class="word-filter-left">';
+      html += '<button class="filter-chip no-trans' + (state.noTransDisc ? ' active' : '') + '" onclick="toggleNoTransDisc()">无翻译模式</button>';
+      html += '<span class="no-trans-desc">隐藏释义，点击选项答题</span>';
+      html += '</div></div>';
+
+      var ntClass = state.noTransDisc ? ' disc-no-trans' : '';
+      html += '<div class="disc-wrap' + ntClass + '">';
+      items.forEach(function(item, idx) {
+
+        /* ── Matching exercise (one card with multiple pairs) ── */
+        if (item.type === 'matching') {
+          var mId = 'match-' + idx;
+          /* Shuffle Chinese options (Fisher-Yates) */
+          var shuffled = item.pairs.map(function(p) { return p.chinese; });
+          for (var i = shuffled.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = shuffled[i]; shuffled[i] = shuffled[j]; shuffled[j] = tmp;
+          }
+
+          html += '<div class="disc-card" id="' + mId + '">';
+          html += '<div class="disc-header">';
+          html += '<span class="disc-word">' + escHtml(item.prompt) + '</span>';
+          html += '<span class="disc-chinese">' + escHtml(item.promptCn) + '</span>';
+          html += '</div>';
+          html += '<div class="disc-matching">';
+          html += '<div class="disc-match-prompt">为每个单词选择正确的释义</div>';
+          html += '<div class="disc-match-list">';
+          item.pairs.forEach(function(pair, pi) {
+            html += '<div class="match-row" data-answer="' + escHtml(pair.chinese) + '">';
+            html += '<span class="match-idx">' + (pi + 1) + '</span>';
+            html += '<span class="match-word">' + escHtml(pair.word) + '</span>';
+            html += '<span class="match-arrow">\u2192</span>';
+            html += '<select class="match-select">';
+            html += '<option value="">-- 选择 --</option>';
+            shuffled.forEach(function(ch) {
+              html += '<option value="' + escHtml(ch) + '">' + escHtml(ch) + '</option>';
+            });
+            html += '</select>';
+            html += '</div>';
+          });
+          html += '</div>';
+          html += '<button class="match-verify" onclick="window._app.verifyMatching(\'' + mId + '\')">验证答案</button>';
+          html += '<div class="match-result" id="' + mId + '-result"></div>';
+          html += '</div>';
+          html += '</div>';
+          return;
+        }
+
+        /* ── Regular discrimination (single word, 4 options) ── */
+        html += '<div class="disc-card">';
+        html += '<div class="disc-header" onclick="window._app.toggleDiscReveal(this)">';
+        html += '<span class="disc-word">' + escHtml(item.word) + '</span>';
+        html += '<span class="disc-chinese">' + escHtml(item.chinese) + '</span>';
+        html += '</div>';
+        html += '<div class="disc-body">';
+        html += '<div class="disc-prompt">选出与其他三个不同类的词（点击选择）</div>';
+        html += '<div class="disc-options">';
+        item.options.forEach(function(opt, oi) {
+          var isCorrect = opt.isAnswer === true;
+          html += '<div class="disc-option" data-correct="' + isCorrect + '" data-idx="' + idx + '" onclick="window._app.pickDisc(this)">';
+          html += '<div class="disc-opt-check"></div>';
+          html += '<div class="disc-opt-text">';
+          html += '<span class="disc-opt-word">' + escHtml(opt.word) + '</span>';
+          html += '<span class="disc-opt-cn">' + escHtml(opt.chinese) + '</span>';
+          html += '</div></div>';
+        });
+        html += '</div></div></div>';
+      });
+      html += '</div>';
+
+      document.getElementById('discriminationContent').innerHTML = html;
+    }
+
+    /* ── Flashcards Tab ────────────────────────────────── */
+    function renderFlashcards() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var words = data.wordData[key] || [];
+
+      if (words.length === 0) {
+        document.getElementById('flashcardsContent').innerHTML = emptyHtml('暂无卡片', '添加单词后即可使用卡片记忆功能。');
+        return;
+      }
+
+      var idx = state.flashcardIndex;
+      var w = words[idx];
+      var mastered = words.filter(function(ww) { return ww.mastered; }).length;
+
+      var html = '<div class="flashcard-wrap">';
+      html += '<div class="flashcard-progress">' + (idx + 1) + ' / ' + words.length + '</div>';
+      html += '<div class="flashcard-progress-bar"><div class="flashcard-progress-fill" style="width:' + ((idx + 1) / words.length * 100) + '%"></div></div>';
+
+      html += '<div class="flashcard' + (state.flashcardFlipped ? ' flipped' : '') + '" onclick="window._app.flipCard()">';
+      html += '<div class="flashcard-inner">';
+
+      /* Front */
+      html += '<div class="flashcard-face flashcard-front">';
+      html += '<div class="fc-word">' + escHtml(w.word) + '</div>';
+      if (w.isAbbreviation && w.fullForm) {
+        html += '<div class="fc-abbrev">' + escHtml(w.fullForm) + '</div>';
+      }
+      html += '<div class="fc-hint">点击翻转查看释义</div>';
+      html += '</div>';
+
+      /* Back */
+      html += '<div class="flashcard-face flashcard-back">';
+      html += '<div class="fc-chinese">' + escHtml(w.chinese) + '</div>';
+      if (w.isAbbreviation && w.fullForm) {
+        html += '<div class="fc-fullform">' + escHtml(w.fullForm) + '</div>';
+      }
+      html += '<div class="fc-explanation">' + escHtml(w.explanation).replace(/\n/g, '<br>') + '</div>';
+      html += '</div>';
+
+      html += '</div></div>';
+
+      /* Controls */
+      html += '<div class="flashcard-controls">';
+      html += '<button class="fc-btn" onclick="window._app.prevCard()" ' + (idx === 0 ? 'disabled' : '') + '>上一个</button>';
+      html += '<button class="fc-btn unmastered" onclick="window._app.markCard(false)">未掌握</button>';
+      html += '<button class="fc-btn mastered" onclick="window._app.markCard(true)">已掌握</button>';
+      html += '<button class="fc-btn" onclick="window._app.nextCard()" ' + (idx === words.length - 1 ? 'disabled' : '') + '>下一个</button>';
+      html += '</div>';
+
+      html += '<div class="flashcard-stats">';
+      html += '<span>已掌握: <strong>' + mastered + '</strong> / ' + words.length + '</span>';
+      html += '<span>未掌握: <strong>' + (words.length - mastered) + '</strong></span>';
+      html += '</div>';
+
+      html += '</div>';
+
+      document.getElementById('flashcardsContent').innerHTML = html;
+    }
+
+    window._app.flipCard = function() {
+      state.flashcardFlipped = !state.flashcardFlipped;
+      renderFlashcards();
+    };
+
+    window._app.prevCard = function() {
+      if (state.flashcardIndex > 0) {
+        state.flashcardIndex--;
+        state.flashcardFlipped = false;
+        saveFcIndex();
+        renderFlashcards();
+      }
+    };
+
+    window._app.nextCard = function() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var words = data.wordData[key] || [];
+      if (state.flashcardIndex < words.length - 1) {
+        state.flashcardIndex++;
+        state.flashcardFlipped = false;
+        saveFcIndex();
+        renderFlashcards();
+      }
+    };
+
+    window._app.markCard = function(mastered) {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var words = data.wordData[key] || [];
+      if (words[state.flashcardIndex]) {
+        words[state.flashcardIndex].mastered = mastered;
+      }
+      saveMasteredStatus();
+      if (state.flashcardIndex < words.length - 1) {
+        state.flashcardIndex++;
+        state.flashcardFlipped = false;
+        saveFcIndex();
+      }
+      renderFlashcards();
+    };
+
+    /* ── Spelling Tab ──────────────────────────────────── */
+    function renderSpelling() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var words = data.wordData[key] || [];
+
+      if (words.length === 0) {
+        document.getElementById('spellingContent').innerHTML = emptyHtml('暂无练习', '添加单词后即可开始拼写练习。');
+        return;
+      }
+
+      if (state.spellingIndex >= words.length) {
+        /* Show results */
+        var pct = state.spellingTotal > 0 ? Math.round(state.spellingCorrect / state.spellingTotal * 100) : 0;
+        var html = '<div class="spelling-wrap"><div class="spelling-result">';
+        html += '<h3>练习完成</h3>';
+        html += '<div class="score">' + pct + '%</div>';
+        html += '<p>正确 ' + state.spellingCorrect + ' / ' + state.spellingTotal + ' 题</p>';
+        html += '<button class="fc-btn" style="margin-top:20px" onclick="window._app.restartSpelling()">重新开始</button>';
+        html += '</div></div>';
+        document.getElementById('spellingContent').innerHTML = html;
+        return;
+      }
+
+      var idx = state.spellingIndex;
+      var w = words[idx];
+      var hint = w.word.charAt(0) + '_ '.repeat(w.word.length - 1).trim();
+
+      var html = '<div class="spelling-wrap">';
+      html += '<div class="spelling-progress">' + (idx + 1) + ' / ' + words.length + '</div>';
+      html += '<div class="spelling-score">正确: ' + state.spellingCorrect + ' 题</div>';
+      html += '<div class="spelling-progress-bar"><div class="spelling-progress-fill" style="width:' + ((idx + 1) / words.length * 100) + '%"></div></div>';
+
+      html += '<div class="spelling-card">';
+      html += '<div class="spelling-chinese">' + escHtml(w.chinese) + '</div>';
+      if (w.isAbbreviation) {
+        html += '<div class="spelling-hint">' + escHtml(w.fullForm || hint) + '</div>';
+      } else {
+        html += '<div class="spelling-hint">' + escHtml(hint) + '</div>';
+      }
+
+      html += '<div class="spelling-input-wrap">';
+      html += '<input type="text" class="spelling-input" id="spellingInput" placeholder="输入英文..." autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="window._app.spellingKey(event)">';
+      html += '<button class="spelling-submit" onclick="window._app.checkSpelling()">确认</button>';
+      html += '</div>';
+
+      html += '<div class="spelling-feedback" id="spellingFeedback"></div>';
+      html += '</div>';
+
+      html += '<div class="spelling-controls">';
+      if (idx > 0) html += '<button class="fc-btn" onclick="window._app.prevSpelling()">上一题</button>';
+      html += '<button class="fc-btn" onclick="window._app.skipSpelling()">跳过</button>';
+      html += '</div>';
+
+      html += '</div>';
+
+      document.getElementById('spellingContent').innerHTML = html;
+
+      /* Auto focus */
+      setTimeout(function() {
+        var inp = document.getElementById('spellingInput');
+        if (inp) inp.focus();
+      }, 100);
+    }
+
+    window._app.spellingKey = function(e) {
+      if (e.key === 'Enter') {
+        window._app.checkSpelling();
+      }
+    };
+
+    window._app.checkSpelling = function() {
+      if (state.spellingSubmitted) {
+        window._app.nextSpelling();
+        return;
+      }
+
+      var key = state.currentBook + '-' + state.currentUnit;
+      var words = data.wordData[key] || [];
+      var w = words[state.spellingIndex];
+      var inp = document.getElementById('spellingInput');
+      var fb = document.getElementById('spellingFeedback');
+      var answer = inp.value.trim();
+
+      if (!answer) return;
+
+      state.spellingSubmitted = true;
+      state.spellingTotal++;
+
+      var correct = answer.toLowerCase() === w.word.toLowerCase();
+      if (correct) {
+        state.spellingCorrect++;
+        inp.classList.add('correct');
+        fb.className = 'spelling-feedback correct';
+        fb.textContent = '正确';
+      } else {
+        inp.classList.add('wrong');
+        fb.className = 'spelling-feedback wrong';
+        fb.innerHTML = '错误 — 正确答案: <span class="correct-answer">' + escHtml(w.word) + '</span>';
+      }
+    };
+
+    window._app.nextSpelling = function() {
+      state.spellingIndex++;
+      state.spellingSubmitted = false;
+      renderSpelling();
+    };
+
+    window._app.skipSpelling = function() {
+      var key = state.currentBook + '-' + state.currentUnit;
+      var words = data.wordData[key] || [];
+      var w = words[state.spellingIndex];
+      var fb = document.getElementById('spellingFeedback');
+      var inp = document.getElementById('spellingInput');
+
+      if (!state.spellingSubmitted) {
+        state.spellingSubmitted = true;
+        state.spellingTotal++;
+        if (inp) inp.classList.add('wrong');
+        if (fb) {
+          fb.className = 'spelling-feedback wrong';
+          fb.innerHTML = '已跳过 — 答案: <span class="correct-answer">' + escHtml(w.word) + '</span>';
+        }
+      } else {
+        window._app.nextSpelling();
+      }
+    };
+
+    window._app.prevSpelling = function() {
+      if (state.spellingIndex > 0) {
+        state.spellingIndex--;
+        state.spellingSubmitted = false;
+        renderSpelling();
+      }
+    };
+
+    window._app.restartSpelling = function() {
+      state.spellingIndex = 0;
+      state.spellingCorrect = 0;
+      state.spellingTotal = 0;
+      state.spellingSubmitted = false;
+      renderSpelling();
+    };
+
+    /* ── Search ────────────────────────────────────────── */
+    window.handleSearch = function(query) {
+      state.searchQuery = query.trim();
+      var container = document.getElementById('searchResults');
+
+      if (!state.searchQuery) {
+        container.classList.remove('visible');
+        container.innerHTML = '';
+        return;
+      }
+
+      var q = state.searchQuery.toLowerCase();
+      var results = [];
+
+      data.books.forEach(function(book) {
+        book.units.forEach(function(unit) {
+          var key = book.id + '-' + unit.id;
+
+          /* Search words */
+          (data.wordData[key] || []).forEach(function(w) {
+            if (w.word.toLowerCase().indexOf(q) !== -1 || w.chinese.indexOf(q) !== -1) {
+              results.push({
+                type: '单词',
+                text: w.word,
+                context: w.chinese + ' — ' + book.title + ' / ' + unit.title,
+                bookId: book.id,
+                unitId: unit.id,
+                tab: 'words'
+              });
+            }
+          });
+
+          /* Search sentences */
+          (data.sentenceData[key] || []).forEach(function(s) {
+            if (s.original.toLowerCase().indexOf(q) !== -1 || s.translation.indexOf(q) !== -1) {
+              results.push({
+                type: '句子',
+                text: s.original.substring(0, 60) + (s.original.length > 60 ? '...' : ''),
+                context: s.translation.substring(0, 30) + ' — ' + book.title + ' / ' + unit.title,
+                bookId: book.id,
+                unitId: unit.id,
+                tab: 'sentences'
+              });
+            }
+          });
+
+          /* Search passages */
+          (data.passageData[key] || []).forEach(function(p) {
+            if (p.title.toLowerCase().indexOf(q) !== -1) {
+              results.push({
+                type: '文段',
+                text: p.title,
+                context: book.title + ' / ' + unit.title,
+                bookId: book.id,
+                unitId: unit.id,
+                tab: 'passages'
+              });
+            }
+          });
+
+          /* Search textbooks */
+          (data.textbookData[key] || []).forEach(function(tb) {
+            if (tb.title.toLowerCase().indexOf(q) !== -1) {
+              results.push({
+                type: '课文',
+                text: tb.title,
+                context: book.title + ' / ' + unit.title,
+                bookId: book.id,
+                unitId: unit.id,
+                tab: 'textbooks'
+              });
+            }
+          });
+
+          /* Search discrimination */
+          (data.discriminationData[key] || []).forEach(function(d) {
+            if (d.word.toLowerCase().indexOf(q) !== -1 || d.chinese.indexOf(q) !== -1) {
+              results.push({
+                type: '辨析',
+                text: d.word,
+                context: d.chinese + ' — ' + book.title + ' / ' + unit.title,
+                bookId: book.id,
+                unitId: unit.id,
+                tab: 'discrimination'
+              });
+            }
+          });
+        });
+      });
+
+      if (results.length === 0) {
+        container.innerHTML = '<div class="search-empty">未找到匹配结果</div>';
+      } else {
+        var html = '';
+        results.slice(0, 12).forEach(function(r) {
+          html += '<div class="search-result-item" onclick="window._app.jumpTo(\'' + r.bookId + '\',\'' + r.unitId + '\',\'' + r.tab + '\')">';
+          html += '<div class="search-result-type">' + r.type + '</div>';
+          html += '<div class="search-result-text">' + escHtml(r.text) + '</div>';
+          html += '<div class="search-result-context">' + escHtml(r.context) + '</div>';
+          html += '</div>';
+        });
+        container.innerHTML = html;
+      }
+      container.classList.add('visible');
+    };
+
+    window._app.jumpTo = function(bookId, unitId, tab) {
+      selectBook(bookId);
+      selectUnit(bookId, unitId);
+      switchTab(tab);
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchResults').classList.remove('visible');
+      closeSidebar();
+    };
+
+    window.toggleSearch = function() {
+      document.getElementById('searchInput').focus();
+    };
+
+    /* ── Theme ─────────────────────────────────────────── */
+    window.toggleTheme = function() {
+      var html = document.documentElement;
+      var isDark = html.getAttribute('data-theme') === 'dark';
+      var newTheme = isDark ? 'light' : 'dark';
+      html.setAttribute('data-theme', newTheme);
+      document.getElementById('themeLabel').textContent = isDark ? '浅色模式' : '深色模式';
+      try { localStorage.setItem('eduread-theme', newTheme); } catch(e) {}
+    };
+
+    /* ── Mobile Sidebar ────────────────────────────────── */
+    window.toggleSidebar = function() {
+      document.querySelector('.sidebar').classList.toggle('open');
+      document.getElementById('sidebarOverlay').classList.toggle('open');
+    };
+
+    window.closeSidebar = function() {
+      document.querySelector('.sidebar').classList.remove('open');
+      document.getElementById('sidebarOverlay').classList.remove('open');
+    };
+
+    /* ── Empty State ───────────────────────────────────── */
+    function showEmptyState() {
+      document.getElementById('breadcrumb').innerHTML = '欢迎使用 EduRead';
+      document.getElementById('contentBody').innerHTML =
+        '<div class="empty-state">' +
+        '<svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>' +
+        '<h3>欢迎使用 EduRead</h3>' +
+        '<p>这是你的商务英语学习工具。通过 QoderWork 添加书籍、单元和学习内容后，在这里即可浏览和复习。</p>' +
+        '</div>';
+    }
+
+    function emptyHtml(title, desc) {
+      return '<div class="empty-state" style="height:auto;padding:60px 20px">' +
+        '<svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="13" y2="13"/></svg>' +
+        '<h3>' + title + '</h3>' +
+        '<p>' + desc + '</p></div>';
+    }
+
+    /* ── Helpers ────────────────────────────────────────── */
+    function escHtml(str) {
+      if (!str) return '';
+      var div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function formatAnnotated(text) {
+      if (!text) return '';
+      /* Replace (chinese) patterns with styled spans */
+      return escHtml(text).replace(/\(([^)]+)\)/g, function(match, content) {
+        /* Check if it's Chinese characters */
+        if (/[\u4e00-\u9fff]/.test(content)) {
+          return '<span class="ann">(' + content + ')</span>';
+        }
+        return match;
+      });
+    }
+
+    /* ── Start ─────────────────────────────────────────── */
+    init();
+
+  })();
+  </script>
+</body>
+</html>
